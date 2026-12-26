@@ -37,6 +37,7 @@
   @keyframes toast { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
   .pad { display: none; grid-template-columns: repeat(3, 60px); gap: 6px; }
   .pad button { height: 52px; padding: 0; background: #35493d; color: #eef3e8; touch-action: manipulation; }
+  .pad #pause { background: none; font-size: 15px; }
   @media (pointer: coarse) { .pad { display: grid; } }
 </style>
 </head>
@@ -57,7 +58,7 @@
     </div>
   </div>
   <div class="pad">
-    <span></span><button data-dir="up" aria-label="Up">▲</button><span></span>
+    <span></span><button data-dir="up" aria-label="Up">▲</button><button id="pause">Play</button>
     <button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button>
   </div>
   <script src="game.js"></script>
