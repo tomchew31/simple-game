@@ -22,6 +22,9 @@ const KEYS = {
   arrowright: 'right', d: 'right',
 };
 
+// True on phones and tablets, where the on-screen buttons are shown.
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
 const byId = (id) => document.getElementById(id);
 const canvas = byId('game');
 const ctx = canvas.getContext('2d');
@@ -172,18 +175,21 @@ function play() {
   if (state !== 'paused') reset();
   state = 'playing';
   byId('message').hidden = true;
+  byId('pause').textContent = 'Pause';
   schedule();
 }
 
 function pause() {
   clearTimeout(timer);
   state = 'paused';
-  showMessage('Paused', 'Press Space to continue.', 'Continue');
+  byId('pause').textContent = 'Play';
+  showMessage('Paused', isTouch ? 'Tap Continue to keep playing.' : 'Press Space to continue.', 'Continue');
 }
 
 function finish(title, sound = 'over') {
   clearTimeout(timer);
   state = 'over';
+  byId('pause').textContent = 'Play';
   save('snake-best', best);
   playSound(sound);
   draw();
@@ -261,6 +267,10 @@ byId('start').addEventListener('click', (event) => {
   play();
 });
 
+byId('pause').addEventListener('click', () => {
+  if (state === 'playing') pause(); else play();
+});
+
 byId('sound').addEventListener('click', (event) => {
   event.currentTarget.blur();
   setMuted(!muted);
@@ -268,5 +278,6 @@ byId('sound').addEventListener('click', (event) => {
 
 window.addEventListener('blur', () => { if (state === 'playing') pause(); });
 
+if (isTouch) byId('text').textContent = 'Tap the arrows below to move.';
 setMuted(muted);
 reset();
