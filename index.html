@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #17211b; color: #eef3e8; font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .bar, .board { width: min(92vw, 420px); }
+  .bar { display: flex; justify-content: space-between; font-size: 18px; }
+  .board { position: relative; }
+  canvas { display: block; width: 100%; border-radius: 8px; background: #223028; }
+  .message {
+    position: absolute; inset: 0; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(23, 33, 27, .82); text-align: center;
+  }
+  .message[hidden] { display: none; }
+  h1 { margin: 0; font-size: 30px; }
+  p { margin: 0; }
+  button {
+    border: 0; border-radius: 8px; padding: 12px 22px;
+    background: #f2b84b; color: #17211b; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid #eef3e8; outline-offset: 2px; }
+  .pad { display: none; grid-template-columns: repeat(3, 60px); gap: 6px; }
+  .pad button { height: 52px; padding: 0; background: #35493d; color: #eef3e8; touch-action: manipulation; }
+  @media (pointer: coarse) { .pad { display: grid; } }
+</style>
+</head>
+<body>
+  <div class="bar"><span>Score: <b id="score">0</b></span><span>Best: <b id="best">0</b></span></div>
+  <div class="board">
+    <canvas id="game" width="420" height="420" aria-label="Snake game board"></canvas>
+    <div class="message" id="message">
+      <h1 id="title">Snake</h1>
+      <p id="text">Use the arrow keys or WASD. Space pauses.</p>
+      <button id="start">Start game</button>
+    </div>
+  </div>
+  <div class="pad">
+    <span></span><button data-dir="up" aria-label="Up">▲</button><span></span>
+    <button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
