@@ -12,7 +12,7 @@
     background: #17211b; color: #eef3e8; font-family: "Segoe UI", system-ui, sans-serif;
   }
   .bar, .board { width: min(92vw, 420px); }
-  .bar { display: flex; justify-content: space-between; font-size: 18px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
   .board { position: relative; }
   canvas { display: block; width: 100%; border-radius: 8px; background: #223028; }
   .message {
@@ -28,18 +28,31 @@
     background: #f2b84b; color: #17211b; font: inherit; font-weight: 600; cursor: pointer;
   }
   button:focus-visible { outline: 3px solid #eef3e8; outline-offset: 2px; }
+  .quiet { padding: 6px 10px; background: #35493d; color: #eef3e8; font-size: 14px; }
+  .toast {
+    position: absolute; top: 14%; left: 0; right: 0; text-align: center;
+    font-size: 30px; font-weight: 700; opacity: 0; pointer-events: none;
+  }
+  .toast.show { animation: toast 1.4s ease-out; }
+  @keyframes toast { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
   .pad { display: none; grid-template-columns: repeat(3, 60px); gap: 6px; }
   .pad button { height: 52px; padding: 0; background: #35493d; color: #eef3e8; touch-action: manipulation; }
   @media (pointer: coarse) { .pad { display: grid; } }
 </style>
 </head>
 <body>
-  <div class="bar"><span>Score: <b id="score">0</b></span><span>Best: <b id="best">0</b></span></div>
+  <div class="bar">
+    <span>Level: <b id="level">1</b></span>
+    <span>Score: <b id="score">0</b></span>
+    <span>Best: <b id="best">0</b></span>
+    <button class="quiet" id="sound">Sound: on</button>
+  </div>
   <div class="board">
     <canvas id="game" width="420" height="420" aria-label="Snake game board"></canvas>
+    <div class="toast" id="toast" role="status"></div>
     <div class="message" id="message">
       <h1 id="title">Snake</h1>
-      <p id="text">Use the arrow keys or WASD. Space pauses.</p>
+      <p id="text">Arrow keys or WASD to move. Space pauses, M mutes.</p>
       <button id="start">Start game</button>
     </div>
   </div>

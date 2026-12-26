@@ -2,7 +2,11 @@
 const GRID = 20;          // squares per side
 const START_SPEED = 140;  // milliseconds per move (lower is faster)
 const MIN_SPEED = 65;     // fastest the game can get
-const SPEED_STEP = 3;     // how much faster after each food
+const SPEED_STEP = 10;    // how much faster each level is
+const FOOD_PER_LEVEL = 5; // food needed to reach the next level
+const ROCKS_PER_LEVEL = 3; // rocks added at each new level
+const MAX_ROCKS = 21;     // most rocks on the board
+const VOLUME = 0.12;      // 0 is silent, 1 is loudest
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -23,37 +27,115 @@ const canvas = byId('game');
 const ctx = canvas.getContext('2d');
 const cell = canvas.width / GRID;
 
-let snake, direction, turns, food, score, timer;
+let snake, direction, turns, food, rocks, score, level, timer;
 let state = 'ready'; // ready, playing, paused or over
-let best = loadBest();
+let best = Number(load('snake-best')) || 0;
+let muted = load('snake-muted') === 'yes';
+let audio; // created on the first click or key press, as browsers require
 
-function loadBest() {
-  try { return Number(localStorage.getItem('snake-best')) || 0; } catch { return 0; }
+function load(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
-function saveBest() {
-  try { localStorage.setItem('snake-best', best); } catch { /* storage is unavailable */ }
+function save(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* storage is unavailable */ }
+}
+
+// Each sound is a list of notes: [frequency in Hz, length in seconds].
+const SOUNDS = {
+  eat: [[520, 0.06], [780, 0.08]],
+  level: [[523, 0.09], [659, 0.09], [784, 0.09], [1047, 0.18]],
+  over: [[330, 0.14], [247, 0.14], [165, 0.3]],
+  win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.12], [1319, 0.35]],
+};
+
+function startAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  audio = audio || new Audio();
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+}
+
+function playSound(name) {
+  if (muted || !audio) return;
+  let time = audio.currentTime;
+  for (const [frequency, length] of SOUNDS[name]) {
+    const note = audio.createOscillator();
+    const gain = audio.createGain();
+    note.type = 'triangle';
+    note.frequency.value = frequency;
+    gain.gain.setValueAtTime(VOLUME, time);
+    gain.gain.linearRampToValueAtTime(0, time + length);
+    note.connect(gain).connect(audio.destination);
+    note.start(time);
+    note.stop(time + length);
+    time += length;
+  }
+}
+
+function setMuted(value) {
+  muted = value;
+  save('snake-muted', muted ? 'yes' : 'no');
+  byId('sound').textContent = muted ? 'Sound: off' : 'Sound: on';
 }
 
 function reset() {
   snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
   direction = DIRECTIONS.right;
   turns = [];
+  rocks = [];
   score = 0;
+  level = 1;
+  byId('toast').classList.remove('show');
   food = placeFood();
   updateScore();
   draw();
 }
 
-// Picks a random empty square, or null when the board is full.
-function placeFood() {
+const isAt = (list, x, y) => list.some((s) => s.x === x && s.y === y);
+
+function emptySquares() {
   const empty = [];
   for (let y = 0; y < GRID; y++) {
     for (let x = 0; x < GRID; x++) {
-      if (!snake.some((s) => s.x === x && s.y === y)) empty.push({ x, y });
+      if (!isAt(snake, x, y) && !isAt(rocks, x, y)) empty.push({ x, y });
     }
   }
-  return empty.length ? empty[Math.floor(Math.random() * empty.length)] : null;
+  return empty;
+}
+
+// Picks a random square, or null when there is none left.
+function pick(squares) {
+  return squares.length ? squares[Math.floor(Math.random() * squares.length)] : null;
+}
+
+function placeFood() {
+  return pick(emptySquares());
+}
+
+// Rocks stay off the edges and never touch each other, so every square can be
+// reached without a dead end. They also keep clear of the snake's head.
+function addRocks() {
+  const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  for (let i = 0; i < ROCKS_PER_LEVEL && rocks.length < MAX_ROCKS; i++) {
+    const rock = pick(emptySquares().filter((s) =>
+      s.x > 0 && s.y > 0 && s.x < GRID - 1 && s.y < GRID - 1
+      && distance(s, snake[0]) > 4
+      && rocks.every((r) => distance(s, r) > 1)));
+    if (!rock) return;
+    rocks.push(rock);
+  }
+}
+
+function levelUp() {
+  level++;
+  addRocks();
+  playSound('level');
+  const toast = byId('toast');
+  toast.textContent = `Level ${level}`;
+  toast.classList.remove('show');
+  void toast.offsetWidth; // restarts the animation
+  toast.classList.add('show');
 }
 
 function step() {
@@ -63,16 +145,18 @@ function step() {
   // The tail moves away this turn unless the snake is growing.
   const body = eating ? snake : snake.slice(0, -1);
   const hitWall = head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID;
-  const hitSelf = body.some((s) => s.x === head.x && s.y === head.y);
-  if (hitWall || hitSelf) return finish('Game over');
+  const hitSelf = isAt(body, head.x, head.y);
+  const hitRock = isAt(rocks, head.x, head.y);
+  if (hitWall || hitSelf || hitRock) return finish('Game over');
 
   snake = [head, ...body];
   if (eating) {
     score++;
     best = Math.max(best, score);
+    if (score % FOOD_PER_LEVEL === 0) levelUp(); else playSound('eat');
     updateScore();
     food = placeFood();
-    if (!food) return finish('You win!');
+    if (!food) return finish('You win!', 'win');
   }
   draw();
   schedule();
@@ -80,10 +164,11 @@ function step() {
 
 function schedule() {
   clearTimeout(timer);
-  timer = setTimeout(step, Math.max(MIN_SPEED, START_SPEED - score * SPEED_STEP));
+  timer = setTimeout(step, Math.max(MIN_SPEED, START_SPEED - (level - 1) * SPEED_STEP));
 }
 
 function play() {
+  startAudio();
   if (state !== 'paused') reset();
   state = 'playing';
   byId('message').hidden = true;
@@ -96,12 +181,13 @@ function pause() {
   showMessage('Paused', 'Press Space to continue.', 'Continue');
 }
 
-function finish(title) {
+function finish(title, sound = 'over') {
   clearTimeout(timer);
   state = 'over';
-  saveBest();
+  save('snake-best', best);
+  playSound(sound);
   draw();
-  showMessage(title, `You scored ${score}.`, 'Play again');
+  showMessage(title, `You scored ${score} and reached level ${level}.`, 'Play again');
 }
 
 function showMessage(title, text, button) {
@@ -114,6 +200,7 @@ function showMessage(title, text, button) {
 function updateScore() {
   byId('score').textContent = score;
   byId('best').textContent = best;
+  byId('level').textContent = level;
 }
 
 function turn(name) {
@@ -133,6 +220,17 @@ function draw() {
     ctx.arc((food.x + 0.5) * cell, (food.y + 0.5) * cell, cell * 0.36, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.fillStyle = '#8b9a90';
+  rocks.forEach((r) => {
+    ctx.beginPath();
+    ctx.moveTo((r.x + 0.3) * cell, (r.y + 0.08) * cell);
+    ctx.lineTo((r.x + 0.75) * cell, (r.y + 0.12) * cell);
+    ctx.lineTo((r.x + 0.95) * cell, (r.y + 0.55) * cell);
+    ctx.lineTo((r.x + 0.8) * cell, (r.y + 0.92) * cell);
+    ctx.lineTo((r.x + 0.15) * cell, (r.y + 0.9) * cell);
+    ctx.lineTo((r.x + 0.05) * cell, (r.y + 0.45) * cell);
+    ctx.fill();
+  });
   snake.forEach((s, i) => {
     ctx.fillStyle = i === 0 ? '#c9ef9b' : '#7fbf5f';
     ctx.fillRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2);
@@ -149,6 +247,8 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (event.repeat) return;
     if (state === 'playing') pause(); else play();
+  } else if (event.key.toLowerCase() === 'm' && !event.repeat) {
+    setMuted(!muted);
   }
 });
 
@@ -161,6 +261,12 @@ byId('start').addEventListener('click', (event) => {
   play();
 });
 
+byId('sound').addEventListener('click', (event) => {
+  event.currentTarget.blur();
+  setMuted(!muted);
+});
+
 window.addEventListener('blur', () => { if (state === 'playing') pause(); });
 
+setMuted(muted);
 reset();
