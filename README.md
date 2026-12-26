@@ -10,7 +10,7 @@ Open `index.html` in your browser and click **Start game**.
 - **Pause or continue:** Space (or the Pause button on a phone)
 - **Sound on or off:** M, or the Sound button
 
-Eat the yellow food to grow. Every 5 food takes you up a level, which makes the snake faster and adds rocks. Don't hit the walls, the rocks or yourself.
+Eat the red food to grow. Every 5 food takes you up a level, which makes the snake faster and adds rocks. Don't hit the walls, the rocks or yourself.
 
 ## Change the game
 

@@ -221,12 +221,12 @@ function turn(name) {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (food) {
-    ctx.fillStyle = '#f2b84b';
+    ctx.fillStyle = '#d62828';
     ctx.beginPath();
     ctx.arc((food.x + 0.5) * cell, (food.y + 0.5) * cell, cell * 0.36, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#8b9a90';
+  ctx.fillStyle = '#6b6470';
   rocks.forEach((r) => {
     ctx.beginPath();
     ctx.moveTo((r.x + 0.3) * cell, (r.y + 0.08) * cell);
@@ -238,7 +238,7 @@ function draw() {
     ctx.fill();
   });
   snake.forEach((s, i) => {
-    ctx.fillStyle = i === 0 ? '#c9ef9b' : '#7fbf5f';
+    ctx.fillStyle = i === 0 ? '#14532d' : '#2e8b3d';
     ctx.fillRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2);
   });
 }
